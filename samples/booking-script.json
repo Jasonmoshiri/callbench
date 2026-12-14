@@ -1,0 +1,12 @@
+{
+  "name": "booking-by-script",
+  "expect": "Wednesday",
+  "patience": 5,
+  "steps": [
+    {"say": {"seconds": 2.6, "pauses": [0.5]}, "label": "request"},
+    {"say": {"seconds": 0.8}, "when": "barge", "think": 1.0, "label": "cut in"},
+    {"dtmf": "3"},
+    {"say": {"seconds": 0.9}, "label": "thanks"},
+    {"hangup": true, "think": 1.5}
+  ]
+}

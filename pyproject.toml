@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "callbench"
+version = "0.1.0"
+description = "Simulated phone callers for voice agents: calls your agent over the Media Streams WebSocket protocol in real time and measures reply delay, talk-over, interruptions, dead air and task completion from the audio it hears."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Jason Moshiri" }]
+keywords = ["voice-agents", "voice-ai", "telephony", "media-streams", "websocket", "turn-taking", "testing", "benchmark", "llm"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Communications :: Telephony",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.scripts]
+callbench = "callbench.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Jasonmoshiri/callbench"
+
+[tool.setuptools.packages.find]
+where = ["src"]
