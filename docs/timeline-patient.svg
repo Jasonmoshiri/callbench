@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="172" viewBox="0 0 960 172" role="img" aria-label="patient: booking-7012, task done">
+<style>
+.t{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#191919}
+.m{fill:#666666}.bg{fill:#ffffff}.grid{stroke:#e4e4e4}.axis{stroke:#9c9c9c}
+.caller{fill:#257de0}.agent{fill:#f47230}.lane{fill:#f6f6f6}
+.over{fill:#dc3c3d;fill-opacity:.16;stroke:#dc3c3d;stroke-width:1.5}
+.cut{stroke:#191919;stroke-width:1.5;stroke-dasharray:3 2}.gap{stroke:#666666;stroke-width:1}
+@media (prefers-color-scheme:dark){
+.t{fill:#efefef}.m{fill:#9c9c9c}.bg{fill:#191919}.grid{stroke:#2e2e2e}.axis{stroke:#666666}
+.caller{fill:#338ced}.agent{fill:#e76624}.lane{fill:#222222}
+.over{fill:#dc3c3d;fill-opacity:.22}.cut{stroke:#efefef}.gap{stroke:#9c9c9c}}
+</style>
+<rect class="bg" width="960" height="172"/>
+<text class="t" x="64" y="20" font-weight="600">patient: booking-7012, task done</text>
+<rect class="lane" x="64" y="44" width="880" height="22"/>
+<text class="t" x="56" y="59" text-anchor="end">Caller</text>
+<rect class="lane" x="64" y="92" width="880" height="22"/>
+<text class="t" x="56" y="107" text-anchor="end">Agent</text>
+<line class="grid" x1="64.0" x2="64.0" y1="40" y2="118"/>
+<text class="t m" x="64.0" y="134" text-anchor="middle">0</text>
+<line class="grid" x1="134.8" x2="134.8" y1="40" y2="118"/>
+<text class="t m" x="134.8" y="134" text-anchor="middle">2</text>
+<line class="grid" x1="205.6" x2="205.6" y1="40" y2="118"/>
+<text class="t m" x="205.6" y="134" text-anchor="middle">4</text>
+<line class="grid" x1="276.4" x2="276.4" y1="40" y2="118"/>
+<text class="t m" x="276.4" y="134" text-anchor="middle">6</text>
+<line class="grid" x1="347.2" x2="347.2" y1="40" y2="118"/>
+<text class="t m" x="347.2" y="134" text-anchor="middle">8</text>
+<line class="grid" x1="418.0" x2="418.0" y1="40" y2="118"/>
+<text class="t m" x="418.0" y="134" text-anchor="middle">10</text>
+<line class="grid" x1="488.8" x2="488.8" y1="40" y2="118"/>
+<text class="t m" x="488.8" y="134" text-anchor="middle">12</text>
+<line class="grid" x1="559.6" x2="559.6" y1="40" y2="118"/>
+<text class="t m" x="559.6" y="134" text-anchor="middle">14</text>
+<line class="grid" x1="630.4" x2="630.4" y1="40" y2="118"/>
+<text class="t m" x="630.4" y="134" text-anchor="middle">16</text>
+<line class="grid" x1="701.2" x2="701.2" y1="40" y2="118"/>
+<text class="t m" x="701.2" y="134" text-anchor="middle">18</text>
+<line class="grid" x1="772.0" x2="772.0" y1="40" y2="118"/>
+<text class="t m" x="772.0" y="134" text-anchor="middle">20</text>
+<line class="grid" x1="842.8" x2="842.8" y1="40" y2="118"/>
+<text class="t m" x="842.8" y="134" text-anchor="middle">22</text>
+<line class="grid" x1="913.6" x2="913.6" y1="40" y2="118"/>
+<text class="t m" x="913.6" y="134" text-anchor="middle">24</text>
+<text class="t m" x="944" y="150" text-anchor="end">seconds</text>
+<rect class="caller" x="156.0" y="47" width="59.6" height="16" rx="3"><title>caller (request) 2.60–4.28 s</title></rect>
+<rect class="caller" x="247.2" y="47" width="59.1" height="16" rx="3"><title>caller (request) 5.17–6.84 s</title></rect>
+<rect class="caller" x="419.4" y="47" width="36.0" height="16" rx="3"><title>caller (cut in) 10.04–11.06 s</title></rect>
+<path class="caller" d="M644.5 46 l7 9 l-7 9 l-7 -9 z"><title>key 4 at 16.40 s</title></path>
+<text class="t" x="654.5" y="59">key 4</text>
+<rect class="caller" x="784.0" y="47" width="39.2" height="16" rx="3"><title>caller (thanks) 20.34–21.45 s</title></rect>
+<rect class="agent" x="76.0" y="95" width="68.7" height="16" rx="3"><title>agent 0.34–2.28 s</title></rect>
+<rect class="agent" x="366.3" y="95" width="64.4" height="16" rx="3"><title>agent 8.54–10.36 s</title></rect>
+<rect class="agent" x="523.5" y="95" width="103.4" height="16" rx="3"><title>agent 12.98–15.90 s</title></rect>
+<rect class="agent" x="680.6" y="95" width="80.7" height="16" rx="3"><title>agent 17.42–19.70 s</title></rect>
+<rect class="agent" x="893.7" y="95" width="49.6" height="16" rx="3"><title>agent 23.44–24.84 s</title></rect>
+<line class="cut" x1="430.7" x2="430.7" y1="90" y2="116"/>
+<text class="t" x="435.7" y="107" font-size="11">stopped</text>
+<line class="gap" x1="306.2" x2="366.3" y1="79.0" y2="79.0"/>
+<text class="t m" x="336.3" y="76.0" text-anchor="middle" font-size="11">1.70</text>
+<line class="gap" x1="455.4" x2="523.5" y1="79.0" y2="79.0"/>
+<text class="t m" x="489.4" y="76.0" text-anchor="middle" font-size="11">1.92</text>
+<line class="gap" x1="644.5" x2="680.6" y1="79.0" y2="79.0"/>
+<text class="t m" x="662.6" y="76.0" text-anchor="middle" font-size="11">1.02</text>
+<line class="gap" x1="823.2" x2="893.7" y1="79.0" y2="79.0"/>
+<text class="t m" x="858.5" y="76.0" text-anchor="middle" font-size="11">1.99</text>
+</svg>
