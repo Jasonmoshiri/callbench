@@ -1,0 +1,50 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13", "3.14"]
+        include:
+          - os: windows-latest
+            python: "3.14"
+          - os: macos-latest
+            python: "3.14"
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests and real-time calls over local WebSockets
+        run: python -m unittest discover -s tests -v
+        env:
+          PYTHONPATH: src
+      - name: Install, serve the reference receptionist, call it
+        run: |
+          python -m pip install .
+          callbench --version
+          mkdir -p ../run && cd ../run
+          callbench receptionist --setup eager --port 8765 --log bookings.jsonl &
+          sleep 3
+          callbench call ws://127.0.0.1:8765/media --calls 4 --concurrency 4 --outcome-log bookings.jsonl \
+            --gate "task_done>=1,reply_p95<=1.0" --quiet
+          kill %1
+      - name: Benchmark (6 calls per setup)
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        run: callbench bench --calls 6 --concurrency 9 --out ../run/bench
