@@ -22,6 +22,25 @@ class WebSocketError(Exception):
     pass
 
 
+class _Reader(asyncio.StreamReader):
+    """Keeps what arrived before a reset readable.
+
+    A peer that closes without reading everything we sent resets the connection (Linux does this),
+    and asyncio's own reader then raises at once, dropping frames that had already arrived: often
+    the peer's last words and its close frame. Here a reset ends the stream like a normal close, and
+    is remembered.
+    """
+
+    reset = False
+
+    def set_exception(self, exc: BaseException) -> None:
+        if isinstance(exc, ConnectionResetError):
+            self.reset = True
+            self.feed_eof()
+        else:
+            super().set_exception(exc)
+
+
 def _accept(key: str) -> str:
     return base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
 
@@ -41,7 +60,13 @@ class WebSocket:
         self.client = client
         self.path = path
         self.closed = False
+        self.close_received = False
         self._lock = asyncio.Lock()
+
+    @property
+    def dropped(self) -> bool:
+        """The connection was reset without a close frame from the other side."""
+        return getattr(self.reader, "reset", False) and not self.close_received
 
     async def _send(self, opcode: int, payload: bytes) -> None:
         if self.closed:
@@ -83,6 +108,7 @@ class WebSocket:
                 if key:
                     data = _mask(data, key)
                 if opcode == 0x8:  # close: answer it, then report the end
+                    self.close_received = True
                     if not self.closed:
                         try:
                             await self._send(0x8, data[:2])
@@ -104,18 +130,32 @@ class WebSocket:
             self.closed = True
             return None
 
-    async def close(self, code: int = 1000) -> None:
+    async def close(self, code: int = 1000, wait: float = 0.0) -> None:
+        """Sends a close frame. With `wait`, first reads (and drops) what the other side still sends
+        until its close frame arrives, for up to `wait` seconds, as RFC 6455 asks of servers. Only
+        for when nothing else is reading this socket."""
         if not self.closed:
             try:
                 await self._send(0x8, struct.pack("!H", code))
             except (WebSocketError, ConnectionError):
                 pass
             self.closed = True
+            if wait:
+                try:
+                    await asyncio.wait_for(self._until_close_frame(), wait)
+                except (asyncio.TimeoutError, WebSocketError):
+                    pass
         self.writer.close()
         try:
             await self.writer.wait_closed()
         except (ConnectionError, ssl.SSLError):
             pass
+
+
+    async def _until_close_frame(self) -> None:
+        while not self.close_received:
+            if await self.recv() is None:
+                return
 
 
 async def connect(url: str, headers: dict[str, str] | None = None, timeout: float = 10.0) -> WebSocket:
@@ -126,9 +166,14 @@ async def connect(url: str, headers: dict[str, str] | None = None, timeout: floa
     host = u.hostname or "localhost"
     port = u.port or (443 if secure else 80)
     context = ssl.create_default_context() if secure else None
+    loop = asyncio.get_running_loop()
+    reader = _Reader(limit=2**16, loop=loop)
+    protocol = asyncio.StreamReaderProtocol(reader, loop=loop)
     try:
-        reader, writer = await asyncio.wait_for(
-            asyncio.open_connection(host, port, ssl=context, server_hostname=host if secure else None), timeout)
+        transport, _ = await asyncio.wait_for(
+            loop.create_connection(lambda: protocol, host, port, ssl=context, server_hostname=host if secure else None),
+            timeout)
+        writer = asyncio.StreamWriter(transport, protocol, reader, loop)
     except (OSError, asyncio.TimeoutError) as err:
         raise WebSocketError(f"could not connect to {url}: {err or 'timed out'}") from None
     key = base64.b64encode(os.urandom(16)).decode()
@@ -176,7 +221,9 @@ async def serve(handler: Handler, host: str = "127.0.0.1", port: int = 0) -> asy
             try:
                 await handler(ws)
             finally:
-                await ws.close()
+                # Waiting for the caller's close frame means the socket is not closed with its audio
+                # unread, which would reset the connection on Linux.
+                await ws.close(wait=1.0)
         except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError, ConnectionError):
             pass
         finally:

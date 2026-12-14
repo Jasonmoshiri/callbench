@@ -131,7 +131,12 @@ async def call(url: str, script: Script, *, line_noise_db: float = -60.0, seed: 
 
     async def send(text: str) -> None:
         if not sock.closed:  # once the agent has hung up there is no one to tell
-            await sock.send(text)
+            try:
+                await sock.send(text)
+            except (ws.WebSocketError, ConnectionError):
+                # The line is gone. The receiver still reads what arrived before (perhaps the agent's
+                # close frame) and ends the call; until then the caller just stops talking.
+                sock.closed = True
 
     async def receive() -> None:
         while True:
@@ -242,7 +247,7 @@ async def call(url: str, script: Script, *, line_noise_db: float = -60.0, seed: 
             if current is None and record.ended == "talked over":
                 break
             if playback.closed and not playback.queue:
-                record.ended = "agent hung up"
+                record.ended = "error: connection lost" if sock.dropped else "agent hung up"
                 break
             if now >= script.max_seconds:
                 record.ended = "time limit"

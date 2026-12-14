@@ -1,5 +1,10 @@
 import asyncio
 import json
+import socket
+import struct
+import sys
+import threading
+import time
 import unittest
 
 from callbench import ws
@@ -52,6 +57,70 @@ class RoundTrip(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await sock.recv(), "bye")
         self.assertIsNone(await sock.recv())
         self.assertTrue(sock.closed)
+        await sock.close()
+        server.close()
+        await server.wait_closed()
+
+    async def _reset_after(self, frames):
+        """A server that sends `frames` (raw), then resets the connection: what a peer does when it
+        closes with our data unread on Linux, done on purpose (SO_LINGER 0) so every system shows it.
+        A plain socket in a thread, since asyncio on Windows closes gently first."""
+        srv = socket.create_server(("127.0.0.1", 0))
+        port = srv.getsockname()[1]
+
+        def run():
+            conn, _ = srv.accept()
+            head = b""
+            while b"\r\n\r\n" not in head:
+                head += conn.recv(4096)
+            key = next(line.split(b":", 1)[1].strip().decode() for line in head.split(b"\r\n")
+                       if line.lower().startswith(b"sec-websocket-key:"))
+            conn.sendall(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                          f"Sec-WebSocket-Accept: {ws._accept(key)}\r\n\r\n").encode())
+            for opcode, payload in frames:
+                conn.sendall(bytes([0x80 | opcode, len(payload)]) + payload)
+            time.sleep(0.05)
+            linger = struct.pack("HH" if sys.platform == "win32" else "ii", 1, 0)
+            conn.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, linger)
+            conn.close()
+            srv.close()
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        sock = await ws.connect(f"ws://127.0.0.1:{port}/")
+        await asyncio.sleep(0.3)  # the frames and the reset both arrive before anyone reads
+        got = []
+        while (text := await sock.recv()) is not None:
+            got.append(text)
+        await sock.close()
+        thread.join(2)
+        return got, sock
+
+    async def test_frames_that_arrived_before_a_reset_are_kept(self):
+        got, sock = await self._reset_after([(0x1, b"bye"), (0x8, struct.pack("!H", 1000))])
+        self.assertEqual(got, ["bye"])
+        self.assertTrue(sock.reader.reset)
+        self.assertTrue(sock.close_received)
+        self.assertFalse(sock.dropped)
+
+    async def test_a_reset_without_a_close_frame_counts_as_dropped(self):
+        got, sock = await self._reset_after([(0x1, b"bye")])
+        self.assertEqual(got, ["bye"])
+        self.assertTrue(sock.dropped)
+
+    async def test_the_server_waits_for_the_close_frame_before_closing(self):
+        async def leave(sock):
+            await sock.send("bye")
+
+        server = await ws.serve(leave)
+        port = server.sockets[0].getsockname()[1]
+        sock = await ws.connect(f"ws://127.0.0.1:{port}/")
+        for i in range(50):  # the caller keeps talking; the server never reads it
+            await sock.send(f"audio {i}")
+        self.assertEqual(await sock.recv(), "bye")
+        self.assertIsNone(await sock.recv())
+        self.assertTrue(sock.close_received)
+        self.assertFalse(sock.reader.reset)
         await sock.close()
         server.close()
         await server.wait_closed()
